@@ -1,0 +1,1449 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="color-scheme" content="light dark" />
+    <link rel="icon" href="data:," />
+    <title>Círculo de la Vida para Agentes</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@300;400;500;600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet" />
+    <script>
+      /* Tema inicial según el sistema, solo en memoria (sin persistencia):
+         mismo arranque que la versión para clientes, sin destello. */
+      (function () {
+        try {
+          var root = document.documentElement;
+          if (!root.getAttribute("data-theme")) {
+            root.setAttribute("data-theme", window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light");
+          }
+        } catch (e) { /* sin tema inicial: queda el claro por defecto */ }
+      })();
+    </script>
+    <style>
+      :root, :root[data-theme="light"]{
+        color-scheme:light;
+        --bg:#F4F4F2;
+        --surface:#FFFFFF;
+        --surface-warm:#FBF8F1;
+        --surface-2:#ECECE8;
+        --ink:#111111;
+        --ink-soft:#6B7280;
+        --petroleo:#1B3A4B;
+        --gold:#C5A880;
+        --gold-ink:#8F6F3E;
+        --gold-word:#C5A880;
+        --line:rgba(17,17,17,.12);
+        --ring-base:#E9E7E3;
+        --ring-stroke:#1B3A4B;
+        --divider:rgba(27,58,75,.35);
+        --hatch:rgba(90,98,110,.65);
+        --hatch-bg:rgba(107,114,128,.10);
+        --prep:#1B3A4B;
+        --prep-label:#FFFFFF;
+        --marker-current:#1B3A4B;
+        --marker-current-ink:#1B3A4B;
+        --gold-label:#8F6F3E;
+        --label-ink:#111111;
+        --label-halo:rgba(255,255,255,.9);
+        --input-bg:#FFFFFF;
+        --error:#B3261E;
+        --btn-primary-bg:#1B3A4B;
+        --btn-primary-ink:#FFFFFF;
+        --closing-bg:#1B3A4B;
+        --shadow:0 12px 32px rgba(27,58,75,.08);
+        --shadow-soft:0 4px 14px rgba(27,58,75,.06);
+      }
+      :root[data-theme="dark"]{
+        color-scheme:dark;
+        --bg:#111111;
+        --surface:#1B1B1B;
+        --surface-warm:rgba(197,168,128,.10);
+        --surface-2:#262626;
+        --ink:#F4F4F2;
+        --ink-soft:#D5DBDE;
+        --petroleo:#9FC3D4;
+        --gold:#C5A880;
+        --gold-ink:#E3CCA3;
+        --gold-word:#E3CCA3;
+        --line:rgba(244,244,242,.14);
+        --ring-base:#22292D;
+        --ring-stroke:rgba(244,244,242,.25);
+        --divider:rgba(244,244,242,.18);
+        --hatch:rgba(200,205,210,.55);
+        --hatch-bg:rgba(200,205,210,.07);
+        --prep:#C5A880;
+        --prep-label:#111111;
+        --marker-current:#9FC3D4;
+        --marker-current-ink:#9FC3D4;
+        --gold-label:#E3CCA3;
+        --label-ink:#F4F4F2;
+        --label-halo:rgba(17,17,17,.8);
+        --input-bg:#1B1B1B;
+        --error:#F2B8B5;
+        --btn-primary-bg:#C5A880;
+        --btn-primary-ink:#111111;
+        --closing-bg:#0D2839;
+        --shadow:0 10px 26px rgba(0,0,0,.22);
+        --shadow-soft:0 4px 14px rgba(0,0,0,.18);
+      }
+
+      *{ box-sizing:border-box; }
+      html{ -webkit-text-size-adjust:100%; height:100%; }
+      /* La ventana completa no hace scroll: el encabezado, el contador,
+         el donut con su leyenda y el pie quedan siempre a la vista, y
+         solo la sección de los pasos (.step-scroll) se desplaza por
+         dentro cuando su contenido no cabe. */
+      body{
+        margin:0; background:var(--bg); color:var(--ink);
+        font-family:"Inter", system-ui, sans-serif; font-size:16px; line-height:1.55;
+        transition:background .25s ease, color .25s ease;
+        height:100vh; height:100dvh; overflow:hidden;
+        display:flex; flex-direction:column;
+      }
+      button, input{ font:inherit; }
+      button, [role="button"], select, summary, input:not([type="checkbox"],[type="radio"]){ min-height:2.75rem; }
+
+      .wrap{
+        width:100%; max-width:1180px; margin:0 auto;
+        padding:clamp(10px,1.8vh,20px) 24px 8px;
+        flex:1 1 auto; min-height:0;
+        display:flex; flex-direction:column;
+      }
+      header.hero, .counter-bar{ flex:0 0 auto; }
+
+      /* ---------- Encabezado ---------- */
+      header.hero{ padding:2px 0 clamp(7px,1.2vh,11px); }
+      .hero-row{ display:flex; align-items:flex-start; justify-content:space-between; gap:16px; }
+      h1{
+        font-family:"Montserrat",sans-serif; font-weight:300;
+        font-size:clamp(1.9rem, min(4.2vw, 5.2vh), 2.6rem); line-height:1.05; letter-spacing:.005em;
+        margin:0 0 6px;
+      }
+      h1 .goldword{ color:var(--gold-word); font-weight:600; }
+      .subtitle{ font-size:.92rem; color:var(--ink-soft); margin:0 0 4px; line-height:1.45; }
+      .byline{ font-size:.81rem; font-weight:500; color:var(--ink-soft); margin:0; }
+      .byline strong{ color:var(--gold-ink); font-weight:600; }
+      .theme-toggle{
+        flex:0 0 auto; display:inline-flex; align-items:center; gap:8px;
+        background:var(--surface); color:var(--ink); border:1px solid var(--line);
+        border-radius:999px; padding:6px 12px; min-height:38px; cursor:pointer;
+        font-family:"Montserrat",sans-serif; font-weight:600; font-size:.82rem;
+        box-shadow:var(--shadow-soft);
+      }
+      .theme-toggle:hover{ border-color:var(--ink-soft); }
+      .theme-toggle svg{ width:17px; height:17px; flex:0 0 auto; }
+      .theme-toggle .icon-sun{ display:none; }
+      :root[data-theme="dark"] .theme-toggle .icon-sun{ display:block; }
+      :root[data-theme="dark"] .theme-toggle .icon-moon{ display:none; }
+
+      /* ---------- Contador ---------- */
+      /* Tres columnas: contador a la izquierda, logo de Abisai en el
+         centro exacto de la franja y puntos de progreso a la derecha.
+         El logo mide lo mismo de alto que los puntos (32px), así la
+         franja conserva su alto de siempre. */
+      .counter-bar{
+        display:grid; grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);
+        align-items:center; gap:14px;
+        padding:clamp(7px,1.1vh,11px) 0; border-top:1px solid var(--line); border-bottom:1px solid var(--line);
+      }
+      .counter-left{ justify-self:start; }
+      .progress{ justify-self:end; }
+      /* Logo exacto de Abisai (archivos originales, proporción intacta):
+         negro en modo claro, blanco en modo oscuro. */
+      .brand-mark{ display:flex; align-items:center; height:32px; flex:0 0 auto; }
+      .brand-mark img{ display:block; height:100%; width:auto; }
+      .brand-mark .logo-dark{ display:none; }
+      :root[data-theme="dark"] .brand-mark .logo-dark{ display:block; }
+      :root[data-theme="dark"] .brand-mark .logo-light{ display:none; }
+      .counter-left{ display:flex; align-items:baseline; gap:14px; }
+      .counter-num{
+        font-family:"Montserrat",sans-serif; font-weight:600; color:var(--petroleo);
+        font-size:1.55rem; line-height:1; font-variant-numeric:tabular-nums;
+      }
+      .counter-label{
+        font-family:"Inter",sans-serif; font-weight:600; font-size:.72rem;
+        letter-spacing:.18em; text-transform:uppercase; color:var(--ink-soft);
+      }
+      .progress{ display:flex; align-items:center; gap:6px; flex-wrap:nowrap; }
+      .progress .dot{
+        width:32px; height:32px; min-height:32px; border-radius:50%; border:1px solid var(--line);
+        background:var(--surface-warm); color:var(--ink-soft); font-weight:700; font-size:.88rem;
+        font-family:"Montserrat",sans-serif;
+        display:inline-flex; align-items:center; justify-content:center; cursor:pointer; padding:0;
+        transition:background-color .25s ease, border-color .25s ease, color .25s ease;
+      }
+      .progress .dot.done{ border-color:var(--petroleo); color:var(--petroleo); }
+      .progress .dot.current{ background:var(--btn-primary-bg); border-color:var(--btn-primary-bg); color:var(--btn-primary-ink); }
+      .progress .bar{ width:12px; height:2px; background:var(--line); flex:0 0 auto; }
+
+      /* ---------- Layout ---------- */
+      main.layout{
+        display:grid; grid-template-columns:minmax(0,.95fr) minmax(0,1.05fr);
+        grid-template-rows:minmax(0,1fr);
+        gap:28px; padding:clamp(10px,1.6vh,16px) 0 4px; align-items:stretch;
+        flex:1 1 auto; min-height:0;
+      }
+      /* En tablet (vertical y horizontal) se mantienen las dos columnas;
+         solo en móvil se apilan. */
+      @media (max-width:900px){ main.layout{ gap:22px; } }
+      .col-left, .col-right{ min-height:0; min-width:0; display:flex; flex-direction:column; }
+      .card{
+        background:var(--surface); border:1px solid var(--line); border-radius:20px;
+        box-shadow:var(--shadow); padding:clamp(14px,1.8vh,18px) 22px;
+      }
+      /* La tarjeta del círculo respira distinto: menos aire abajo, como en la versión para clientes.
+         Ocupa todo el alto disponible de su columna y centra el donut,
+         para que círculo y leyenda queden siempre a la vista. */
+      .card-donut{
+        padding:14px 16px 10px;
+        flex:1 1 auto; min-height:0;
+        display:flex; flex-direction:column; justify-content:center;
+      }
+
+      /* ---------- Donut ---------- */
+      /* El donut se dimensiona también en función del alto de la ventana,
+         para que encabezado, círculo, paso y botones queden a la vista
+         sin scroll en pantallas normales, sin verse chico. */
+      .circle-wrap{
+        width:clamp(240px, calc(100vh - 345px), 525px);
+        width:clamp(240px, calc(100dvh - 345px), 525px);
+        max-width:100%; margin:0 auto; flex:0 1 auto;
+      }
+      .circle-wrap svg{ display:block; width:100%; height:auto; }
+      .wedge-base{ fill:var(--ring-base); stroke:var(--ring-stroke); stroke-width:1; }
+      .hatch-path{ fill:url(#hatchPattern); }
+      .hatch-line{ stroke:var(--hatch); stroke-width:2.4; }
+      .hatch-bgrect{ fill:var(--hatch-bg); }
+      .prep-arc{ fill:var(--prep); }
+      .hatch-path, .prep-arc{ transition:opacity .55s ease; }
+      .divider-line{ stroke:var(--divider); stroke-width:1; }
+      .marker-line{ stroke-width:2; stroke-linecap:round; fill:none; }
+      .marker-line-start{ stroke:var(--gold); }
+      .marker-line-current{ stroke:var(--marker-current); }
+      .marker-dot{ stroke:var(--surface); stroke-width:2.5; }
+      .marker-dot-start{ fill:var(--gold); }
+      .marker-dot-current{ fill:var(--marker-current); }
+      .marker-label{ font-family:"Montserrat",sans-serif; font-size:13.5px; font-weight:600; text-anchor:middle; paint-order:stroke; stroke:var(--surface); stroke-width:4px; stroke-linejoin:round; }
+      .marker-label-start{ fill:var(--gold-label); }
+      .marker-label-current{ fill:var(--marker-current-ink); }
+      .stage-label{ font-family:"Montserrat",sans-serif; text-anchor:middle; pointer-events:none; transition:opacity .3s ease; }
+      .stage-label text{ paint-order:stroke; stroke-linejoin:round; stroke-width:4px; stroke:var(--label-halo); fill:var(--label-ink); }
+      .stage-label .st-range{ font-weight:700; font-size:19px; }
+      .stage-label .st-desc{ font-family:"Inter",sans-serif; font-weight:500; font-size:12px; fill:var(--ink-soft); }
+      .stage-label.prep-hidden{ opacity:0; }
+      .prep-label{ font-family:"Montserrat",sans-serif; text-anchor:middle; pointer-events:none; }
+      .prep-label .pl-years{ font-weight:600; font-size:17px; fill:var(--prep-label); }
+      .prep-label .pl-desc{ font-family:"Inter",sans-serif; font-weight:600; font-size:12px; fill:var(--prep-label); }
+      .center-line1{ font-family:"Montserrat",sans-serif; font-weight:600; font-size:13px; letter-spacing:.18em; fill:var(--gold-ink); text-anchor:middle; }
+      .center-line2{ font-family:"Montserrat",sans-serif; font-weight:600; font-size:36px; fill:var(--ink); text-anchor:middle; }
+      .center-line3{ font-family:"Inter",sans-serif; font-weight:500; font-size:13px; fill:var(--ink-soft); text-anchor:middle; }
+
+      .legend{
+        flex:0 0 auto;
+        display:flex; justify-content:center; gap:8px 20px; flex-wrap:wrap;
+        margin-top:10px; padding-top:10px; border-top:1px solid var(--line);
+        font-size:.83rem; color:var(--ink-soft);
+      }
+      .legend .item{ display:inline-flex; align-items:center; gap:9px; }
+      .legend .swatch{ width:15px; height:15px; border-radius:4px; border:1px solid var(--line); flex:0 0 auto; }
+      .legend .swatch-hatch{
+        background:repeating-linear-gradient(45deg, var(--hatch) 0 2px, var(--hatch-bg) 2px 7px);
+      }
+      .legend .swatch-prep{ background:var(--prep); }
+
+      /* ---------- Panel de pasos ---------- */
+      /* El panel ocupa el alto de su columna: el contenido del paso se
+         desplaza por dentro (.step-scroll) y los botones de navegación
+         y de cálculo quedan fijos al pie del panel (.step-actions),
+         siempre visibles sin necesidad de desplazar para alcanzarlos. */
+      .step-panel{
+        flex:1 1 auto; min-height:0;
+        display:flex; flex-direction:column; overflow:hidden; padding:0;
+      }
+      .step-scroll{
+        position:relative;
+        flex:1 1 auto; min-height:0;
+        overflow-y:auto; overscroll-behavior:contain;
+        -webkit-overflow-scrolling:touch;
+        padding:clamp(14px,1.8vh,18px) 22px 14px;
+        scrollbar-width:thin; scrollbar-color:var(--line) transparent;
+      }
+      .step-scroll::-webkit-scrollbar{ width:6px; }
+      .step-scroll::-webkit-scrollbar-thumb{ background:var(--line); border-radius:3px; }
+      .step-scroll::-webkit-scrollbar-track{ background:transparent; }
+      .step-actions{
+        flex:0 0 auto;
+        display:flex; flex-direction:column; gap:7px;
+        padding:10px 22px 12px;
+        border-top:1px solid var(--line);
+        background:var(--surface);
+      }
+      .pill{
+        display:inline-block; background:var(--btn-primary-bg); color:var(--btn-primary-ink);
+        font-family:"Inter",sans-serif; font-weight:600; font-size:.75rem; letter-spacing:.12em;
+        text-transform:uppercase;
+        border-radius:999px; padding:5px 12px; margin-bottom:8px;
+      }
+      .step-panel h3{
+        font-family:"Montserrat",sans-serif; font-weight:600; text-transform:uppercase;
+        letter-spacing:.02em; font-size:1.13rem; line-height:1.35; margin:0 0 6px;
+      }
+      .step-panel .explain{ margin:0 0 6px; color:var(--ink-soft); font-size:.94rem; line-height:1.48; }
+      .say{
+        border:1px solid var(--gold); background:var(--surface-warm);
+        border-radius:14px; padding:11px 15px; margin:0 0 8px; font-size:.91rem; line-height:1.48;
+      }
+      .say .say-label{
+        display:block; font-family:"Montserrat",sans-serif; font-size:.76rem; font-weight:700;
+        letter-spacing:.14em; text-transform:uppercase; color:var(--gold-ink); margin-bottom:3px;
+      }
+      .say p{ margin:0; font-style:italic; color:var(--ink-soft); }
+
+      .field{ margin:0 0 4px; }
+      .field label{ display:block; font-weight:600; font-size:.92rem; margin-bottom:5px; font-family:"Montserrat",sans-serif; }
+      .field input{
+        width:100%; padding:10px 14px; border-radius:12px; border:1px solid var(--line);
+        background:var(--input-bg); color:var(--ink); font-size:1rem; font-weight:600; min-height:44px;
+      }
+      .field input::placeholder{ color:var(--ink-soft); opacity:.65; font-weight:400; }
+      .field input:focus{ outline:none; border-color:var(--gold); box-shadow:0 0 0 3px rgba(197,168,128,.25); }
+      .field .f-hint{ font-size:.83rem; color:var(--ink-soft); margin-top:4px; }
+      .error{ display:none; color:var(--error); font-size:.88rem; font-weight:600; margin-top:7px; }
+      .error.show{ display:block; }
+
+      /* Botones apilados en vertical y todos del mismo ancho: el ancho
+         completo del panel. En los pasos 1 a 6 «Siguiente» va arriba y
+         «Anterior» debajo; en el paso 7 «Siguiente cálculo» conserva el
+         ancho completo y debajo «Anterior» y «Cálculo anterior» van en
+         paralelo, cada uno con la mitad del ancho. */
+      .step-nav{ display:flex; flex-direction:column; gap:7px; }
+      .btn{
+        width:100%;
+        border-radius:12px; padding:10px 18px; font-weight:600; font-size:.95rem; line-height:1.25; cursor:pointer;
+        border:1px solid transparent; min-height:42px; font-family:"Montserrat",sans-serif;
+        transition:background-color .2s ease, border-color .2s ease, color .2s ease, opacity .2s ease, filter .2s ease;
+      }
+      .btn-primary{ background:var(--btn-primary-bg); color:var(--btn-primary-ink); }
+      .btn-primary:hover:not(:disabled){ filter:brightness(1.12); }
+      .btn-ghost{ background:transparent; color:var(--ink); border-color:var(--line); }
+      .btn-ghost:hover:not(:disabled){ border-color:var(--ink-soft); }
+      .btn:disabled{ opacity:.45; cursor:not-allowed; }
+      .btn-restart{
+        width:100%; background:transparent; color:var(--ink-soft);
+        border:1px dashed var(--line); border-radius:12px; padding:8px 10px; font-weight:600;
+        cursor:pointer; min-height:38px; font-family:"Montserrat",sans-serif; font-size:.9rem;
+      }
+      .btn-restart:hover{ color:var(--ink); }
+      .privacy-note{ font-size:.78rem; line-height:1.3; color:var(--ink-soft); text-align:center; margin:0; }
+
+      /* Cálculos */
+      .calc{ display:none; margin-top:4px; }
+      .calc.show{ display:block; }
+      .calc h4{
+        font-family:"Montserrat",sans-serif; font-weight:500; font-size:.8rem;
+        letter-spacing:.22em; text-transform:uppercase; color:var(--ink-soft); margin:0 0 2px;
+      }
+      .calc-list{ list-style:none; margin:0 0 12px; padding:0; }
+      .calc-row{
+        padding:8px 2px; border-bottom:1px solid var(--line);
+        font-size:1rem; line-height:1.4; font-variant-numeric:tabular-nums;
+      }
+      .calc-row .revealed{ font-weight:500; }
+      .calc-row.is-total .revealed{ color:var(--gold-ink); font-weight:700; font-size:1.05rem; }
+      .calc-controls{ display:flex; flex-direction:column; gap:7px; }
+      /* «Anterior» y «Cálculo anterior» en paralelo, mitad y mitad. */
+      .calc-nav-row{ display:flex; gap:7px; }
+      .calc-nav-row .btn{ flex:1 1 0; width:auto; min-width:0; padding-left:10px; padding-right:10px; }
+      /* En escritorio amplio cada cálculo cabe en una sola línea */
+      @media (min-width:1200px){
+        .calc-row{ font-size:.98rem; }
+        .calc-row .revealed{ white-space:nowrap; }
+      }
+
+      /* Cierre */
+      .closing{
+        display:none; margin:2px 0 4px; background:var(--closing-bg); border-radius:18px;
+        padding:20px 22px 16px; text-align:center;
+      }
+      .closing.show{ display:block; }
+      .closing .q{ color:#F4F4F2; font-size:1.03rem; line-height:1.45; margin:0 0 6px; }
+      .closing .amount{
+        font-family:"Montserrat",sans-serif; font-weight:600; color:var(--gold);
+        font-size:clamp(2.1rem,5vw,2.7rem); line-height:1.1; margin:0 0 10px;
+      }
+      .closing .pause-note{ color:rgba(244,244,242,.75); font-size:.87rem; line-height:1.45; margin:0; }
+      .closing .closing-rule{ height:2px; width:56px; background:var(--gold); border-radius:2px; margin:14px auto 0; }
+
+      /* ---------- Reglas ---------- */
+      /* Viven al final del contenido desplazable del panel de pasos:
+         se alcanzan con el scroll de esa sección, sin mover la ventana. */
+      section.rules{
+        margin-top:16px; padding-top:14px;
+        border-top:1px solid var(--line);
+      }
+      section.rules h2{ font-family:"Montserrat",sans-serif; font-weight:700; font-size:1.05rem; margin:0; }
+      section.rules .sub{ color:var(--ink-soft); margin:2px 0 0; font-size:.86rem; }
+      .rules-grid{ display:grid; grid-template-columns:1fr; gap:9px; margin-top:10px; }
+      .rule{ background:var(--surface-warm); border:1px solid var(--line); border-radius:14px; padding:9px 13px; }
+      .rule .num{
+        font-family:"Montserrat",sans-serif; font-weight:700; font-size:1.15rem; color:var(--gold);
+        line-height:1; display:inline-block; margin-right:8px;
+      }
+      .rule h3{ display:inline; font-family:"Montserrat",sans-serif; font-size:.94rem; font-weight:700; margin:0; }
+      .rule p{ margin:4px 0 0; color:var(--ink-soft); font-size:.85rem; line-height:1.44; }
+
+      /* ---------- Pie (fuera del contenedor, como en la versión para clientes) ---------- */
+      footer{
+        flex:0 0 auto;
+        width:100%; max-width:1180px; margin:0 auto;
+        padding:8px 24px max(10px, env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px));
+        border-top:1px solid var(--line); text-align:center;
+        display:flex; flex-wrap:wrap; justify-content:center; align-items:baseline; gap:2px 18px;
+      }
+      footer .motto{ font-family:"Montserrat",sans-serif; font-weight:500; font-size:1rem; color:var(--petroleo); margin:0; }
+      footer .legal{ color:var(--ink-soft); font-size:.82rem; margin:0; }
+
+      /* Tablet: puntos un poco menores para que la franja del
+         contador no se encime con el logo centrado. */
+      @media (min-width:701px) and (max-width:900px){
+        .progress{ gap:5px; }
+        .progress .dot{ width:28px; height:28px; min-height:28px; }
+        .progress .bar{ width:8px; }
+      }
+
+      /* Pantallas muy bajas de escritorio: ajuste mínimo para que el
+         armazón fijo siga cabiendo — encabezado y donut más compactos,
+         sin quitar ningún elemento. Va antes de los bloques de teléfono
+         para que estos manden en el móvil. */
+      @media (max-height:640px){
+        h1{ font-size:clamp(1.35rem, 4.2vw, 1.9rem); margin-bottom:3px; }
+        .subtitle{ font-size:.84rem; line-height:1.38; margin-bottom:2px; }
+        header.hero{ padding-bottom:6px; }
+        .counter-bar{ padding:6px 0; }
+        .circle-wrap{
+          width:clamp(200px, calc(100vh - 395px), 470px);
+          width:clamp(200px, calc(100dvh - 395px), 470px);
+        }
+      }
+
+      /* ---------- Teléfono: pulido común (vertical y horizontal) ----------
+         Solo se ajusta cómo se ve en pantalla: mismo diseño, mismos
+         textos y mismos cálculos. Encabezado sin subtítulo (la línea de
+         autoría se conserva), textos del paso un poco más compactos y
+         botones apilados del mismo ancho, siempre visibles. La ventana
+         no hace scroll (body usa 100dvh, la altura real visible del
+         navegador móvil, para que sus barras no corten pie ni botones)
+         y solo la sección de pasos se desplaza por dentro. */
+      @media (max-width:700px) and (orientation:portrait),
+             (orientation:landscape) and (max-height:520px) and (max-width:1000px){
+        .subtitle{ display:none; }
+        header.hero{ padding-bottom:2px; }
+        .hero-row{ gap:10px; align-items:center; }
+        h1{ margin-bottom:0; line-height:1.05; }
+        .byline{ font-size:.7rem; line-height:1.3; margin-top:1px; }
+        .theme-toggle{ padding:2px 8px; min-height:28px; font-size:.72rem; }
+        .theme-toggle svg{ width:14px; height:14px; }
+
+        .card-donut{ padding:5px 10px; }
+        /* El viewBox del donut trae aire de sobra arriba y abajo del
+           anillo (para los rótulos de edad). En el teléfono se recorta
+           ese aire: el anillo conserva su tamaño y sus etiquetas se
+           leen igual, pero la tarjeta cede alto al texto del paso.
+           Visible: de y=-60 a y=464 del viewBox; los rótulos de edad
+           quedan dentro (arriba llegan a y=-54 y abajo a y=457). */
+        .circle-wrap{
+          aspect-ratio:640 / 524; overflow:hidden;
+          margin:0 auto; flex:0 1 auto; max-width:100%;
+        }
+        .circle-wrap svg{ transform:translateY(-9.375%); }
+        /* Etiquetas del donut un poco mayores en unidades del dibujo,
+           para que al reducirse el donut se sigan leyendo igual. */
+        .stage-label .st-range{ font-size:26px; }
+        .stage-label .st-desc{ font-size:16.5px; }
+        .prep-label .pl-years{ font-size:23px; }
+        .prep-label .pl-desc{ font-size:16px; }
+        .marker-label{ font-size:16.5px; }
+        .center-line1{ font-size:16.5px; }
+        .center-line2{ font-size:40px; }
+        .center-line3{ font-size:15.5px; }
+        /* Leyenda en una sola línea compacta bajo el donut. */
+        .legend{
+          flex:0 0 auto; flex-direction:row; flex-wrap:nowrap; align-items:center; justify-content:center;
+          width:100%;
+          margin-top:4px; padding-top:4px; border-top:1px solid var(--line); border-left:0;
+          font-size:.66rem; line-height:1.3; gap:6px 12px;
+        }
+        .legend .item{ gap:6px; white-space:nowrap; }
+        .legend .swatch{ width:11px; height:11px; }
+
+        .step-panel{ padding:0; }
+        .step-scroll{ padding:8px 14px; }
+        .step-actions{ padding:6px 14px 7px; gap:4px; }
+        .step-nav{ gap:5px; }
+        .pill{ margin-bottom:5px; padding:3px 9px; font-size:.68rem; }
+        .step-panel h3{ font-size:.96rem; margin-bottom:3px; }
+        .step-panel .explain{ font-size:.83rem; line-height:1.37; margin-bottom:5px; }
+        .say{ font-size:.82rem; line-height:1.37; padding:7px 11px; margin-bottom:6px; }
+        .say .say-label{ font-size:.7rem; margin-bottom:2px; }
+        .field label{ font-size:.88rem; margin-bottom:2px; }
+        .field input{ padding:7px 12px; min-height:38px; line-height:1.2; }
+        .field .f-hint{ font-size:.78rem; margin-top:2px; }
+        .btn{ padding:7px 14px; min-height:36px; }
+        .btn-restart{ min-height:32px; font-size:.76rem; padding:6px; white-space:nowrap; line-height:1.25; }
+        .privacy-note{ display:none; }
+        .calc-nav-row .btn{ font-size:.88rem; padding-left:8px; padding-right:8px; }
+        .closing{ padding:16px 18px 12px; }
+        .closing .amount{ font-size:clamp(1.9rem, 9vw, 2.4rem); }
+        section.rules{ margin-top:12px; padding-top:10px; }
+        .rule{ padding:8px 11px; }
+        .rule p{ font-size:.82rem; }
+      }
+
+      /* ---------- Teléfono vertical (forma principal) ----------
+         Reparto del alto: encabezado y franja del contador compactos,
+         donut dimensionado en función del alto visible (100dvh) y pie
+         en una sola línea. Así el texto de los pasos 1 al 6 se ve
+         completo sin desplazar dentro de la tarjeta; el desplazamiento
+         interno queda para los cálculos del paso 7 y para las tres
+         reglas de técnica, que siguen al final del contenido. */
+      @media (max-width:700px) and (orientation:portrait){
+        .wrap{ padding:4px 12px 3px; }
+        h1{ font-size:clamp(1.12rem, 5.8vw, 1.45rem); }
+        .byline{ font-size:clamp(.62rem, 3.1vw, .72rem); }
+        /* Contador compacto, con la misma disposición que en la
+           versión de clientes: de izquierda a derecha, el contador
+           «1 / 7» con la etiqueta «PASO DEL EJERCICIO» en la misma
+           línea, a la izquierda; el logo en el centro exacto de la
+           franja (posición absoluta, para no empujar nada); y los
+           siete puntos de progreso agrupados a la derecha, pegados
+           al borde derecho. El alto de la franja es el de siempre
+           (31px con bordes incluidos) y nada se encima: los puntos
+           y la etiqueta se compactan como en clientes. */
+        .counter-bar{
+          --dot:20px; --dot-gap:3px;
+          position:relative; display:flex; align-items:center;
+          justify-content:space-between; gap:8px; flex-wrap:nowrap;
+          height:31px; padding:3px 0;
+        }
+        .counter-left{
+          position:static; transform:none;
+          display:flex; align-items:baseline; gap:8px;
+          flex:0 1 auto; min-width:0;
+        }
+        .counter-num{ font-size:1.12rem; white-space:nowrap; }
+        .counter-label{
+          display:block; font-size:.54rem; letter-spacing:.08em; white-space:nowrap;
+        }
+        .brand-mark{
+          position:absolute; left:50%; top:50%;
+          transform:translate(-50%, -50%);
+          height:27px; pointer-events:none;
+        }
+        .progress{
+          width:auto; max-width:none; margin:0 0 0 auto; gap:var(--dot-gap);
+          transform:none; flex:0 0 auto;
+        }
+        .progress .dot{ width:var(--dot); height:var(--dot); min-height:var(--dot); font-size:.72rem; }
+        .progress .bar{ display:none; }
+        main.layout{
+          display:flex; flex-direction:column;
+          gap:5px; padding:4px 0 1px;
+        }
+        .col-left{ flex:0 0 auto; }
+        .col-right{ flex:1 1 auto; }
+        .card{ padding:14px; }
+        .step-panel{ padding:0; }
+        /* Donut en función del alto visible: cede lo necesario para
+           que el paso completo quepa, sin bajar de un tamaño legible. */
+        /* Se resta también el espacio de la barra inferior de la
+           app (--bottom-padding), que el pie ya reserva: el donut se
+           dimensiona con el alto realmente usable. */
+        .circle-wrap{
+          width:clamp(196px, calc(100vh - var(--bottom-padding, 0px) - 578px), 100%);
+          width:clamp(196px, calc(100dvh - var(--bottom-padding, 0px) - 578px), 100%);
+        }
+        /* Pie en una sola línea compacta, con el lema y la autoría
+           completa: el tamaño sigue al ancho para que nunca se parta. */
+        footer{
+          flex-wrap:nowrap; gap:5px;
+          padding:3px 6px max(5px, env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px));
+        }
+        footer .motto{
+          font-size:clamp(8px, 2.4vw, 13px); line-height:1.25;
+          white-space:nowrap; letter-spacing:-.01em;
+        }
+        footer .legal{
+          font-size:clamp(6.5px, 1.82vw, 10px); line-height:1.25;
+          white-space:nowrap; letter-spacing:-.015em;
+        }
+      }
+      /* Teléfonos angostos: puntos un poco menores, como en
+         clientes, para que contador con su etiqueta, logo centrado
+         y puntos quepan sin encimarse, y leyenda más compacta. El
+         alto de la franja se conserva en cada ancho. */
+      @media (max-width:400px) and (orientation:portrait){
+        .counter-bar{ --dot:18px; --dot-gap:2px; }
+      }
+      @media (max-width:380px) and (orientation:portrait){
+        .counter-bar{ height:30px; }
+        .counter-left{ gap:6px; }
+        .counter-num{ font-size:1.02rem; }
+        .counter-label{ font-size:.5rem; letter-spacing:.06em; }
+        .legend{ font-size:.64rem; gap:5px 9px; }
+      }
+      @media (max-width:340px) and (orientation:portrait){
+        .counter-bar{ --dot:16px; --dot-gap:2px; height:28.5px; }
+        .counter-left{ gap:5px; }
+        .counter-num{ font-size:.95rem; }
+        .counter-label{ font-size:.46rem; letter-spacing:.04em; }
+        .brand-mark{ height:24px; }
+        .legend{ font-size:.59rem; gap:4px 7px; }
+        .legend .swatch{ width:10px; height:10px; }
+      }
+      /* Vertical con poco alto visible (barras del navegador o
+         teléfono chico): todo un punto más compacto y el donut cede
+         un poco más, para que el paso siga viéndose completo. */
+      @media (max-width:700px) and (orientation:portrait) and (max-height:780px){
+        .wrap{ padding-top:3px; }
+        .theme-toggle{ min-height:26px; }
+        .counter-bar{ height:25.5px; padding:2px 0; }
+        .brand-mark{ height:22px; }
+        main.layout{ gap:4px; padding-top:3px; }
+        .circle-wrap{
+          width:clamp(178px, calc(100vh - var(--bottom-padding, 0px) - 578px), 100%);
+          width:clamp(178px, calc(100dvh - var(--bottom-padding, 0px) - 578px), 100%);
+        }
+        .card-donut{ padding:3px 10px; }
+        .legend{ font-size:.61rem; margin-top:2px; padding-top:2px; }
+        .step-scroll{ padding:6px 13px; }
+        .pill{ margin-bottom:3px; padding:2px 8px; font-size:.65rem; }
+        .step-panel h3{ font-size:.91rem; margin-bottom:2px; }
+        .step-panel .explain{ font-size:.78rem; line-height:1.33; margin-bottom:4px; }
+        .say{ font-size:.77rem; line-height:1.33; padding:5px 9px; margin-bottom:5px; }
+        .say .say-label{ font-size:.67rem; }
+        .field label{ font-size:.83rem; margin-bottom:1px; }
+        .field input{ min-height:34px; padding:5px 11px; }
+        .field .f-hint{ font-size:.73rem; margin-top:1px; }
+        .step-actions{ padding:4px 13px 5px; gap:3px; }
+        .step-nav{ gap:4px; }
+        .btn{ min-height:32px; }
+        .btn-restart{ min-height:28px; font-size:.72rem; }
+      }
+
+      @media (max-width:340px) and (orientation:portrait){
+        footer .motto{ font-size:2.25vw; }
+        footer .legal{ font-size:1.7vw; }
+      }
+      @media (max-width:340px) and (orientation:portrait) and (max-height:780px){
+        .circle-wrap{
+          width:clamp(162px, calc(100vh - var(--bottom-padding, 0px) - 578px), 100%);
+          width:clamp(162px, calc(100dvh - var(--bottom-padding, 0px) - 578px), 100%);
+        }
+        .step-panel .explain{ font-size:.75rem; }
+        .say{ font-size:.74rem; }
+        .btn{ min-height:31px; }
+        .btn-restart{ min-height:27px; }
+      }
+
+      /* ---------- Teléfono horizontal (girado) ----------
+         Dos columnas como en la computadora: donut a la izquierda y
+         sección de pasos a la derecha, con encabezado, contador y pie
+         compactos para que el donut aproveche todo el alto disponible
+         y sus etiquetas se lean. Botones siempre visibles y
+         desplazamiento solo dentro de la sección de pasos si hace
+         falta. Aplica al teléfono girado (ancho mayor que el alto,
+         alto pequeño); tablet y escritorio no cambian. */
+      @media (orientation:landscape) and (max-height:520px) and (max-width:1000px){
+        .wrap{
+          padding:4px max(14px, env(safe-area-inset-left, 0px), env(safe-area-inset-right, 0px)) 2px;
+        }
+        h1{ font-size:1.26rem; }
+        /* Encabezado en una sola línea: la autoría va junto al título
+           para ceder alto al donut y al panel de pasos. */
+        header.hero{ position:relative; }
+        .byline{
+          position:absolute; left:212px; top:50%; transform:translateY(-50%);
+          margin:0; white-space:nowrap;
+          font-size:clamp(.6rem, 1.55vw, .7rem);
+        }
+        /* La misma franja que en escritorio: contador a la izquierda,
+           logo en el centro y puntos a la derecha, en compacto. */
+        .counter-bar{ gap:12px; padding:3px 0; }
+        .counter-left{ gap:10px; }
+        .counter-num{ font-size:1.14rem; }
+        .counter-label{ font-size:.66rem; letter-spacing:.14em; }
+        .brand-mark{ height:22px; }
+        .progress{ gap:4px; }
+        .progress .dot{ width:22px; height:22px; min-height:22px; font-size:.74rem; }
+        .progress .bar{ width:6px; }
+        main.layout{
+          grid-template-columns:minmax(0,.92fr) minmax(0,1.08fr);
+          gap:16px; padding:4px 0 1px;
+        }
+        .step-scroll{ padding:7px 14px; }
+        .pill{ margin-bottom:4px; padding:2px 8px; font-size:.65rem; }
+        .step-panel h3{ font-size:.92rem; margin-bottom:2px; }
+        .step-panel .explain{ font-size:.78rem; line-height:1.33; margin-bottom:4px; }
+        .say{ font-size:.77rem; line-height:1.33; padding:5px 9px; margin-bottom:5px; }
+        .say .say-label{ font-size:.67rem; }
+        .field label{ font-size:.83rem; margin-bottom:1px; }
+        .field input{ min-height:34px; padding:5px 11px; }
+        .field .f-hint{ font-size:.73rem; margin-top:1px; }
+        .step-actions{ padding:4px 14px 5px; gap:3px; }
+        .step-nav{ gap:4px; }
+        .btn{ min-height:31px; }
+        .btn-restart{ min-height:27px; font-size:.72rem; }
+        /* El donut llena el alto de su columna: su ancho sale del alto
+           visible menos encabezado, contador, leyenda y pie. */
+        .circle-wrap{
+          width:min(100%, calc((100vh - var(--bottom-padding, 0px) - 132px) * 1.2214));
+          width:min(100%, calc((100dvh - var(--bottom-padding, 0px) - 132px) * 1.2214));
+        }
+        footer{
+          flex-wrap:nowrap; gap:14px;
+          padding:2px max(14px, env(safe-area-inset-left, 0px), env(safe-area-inset-right, 0px))
+                  max(5px, env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px));
+        }
+        footer .motto{ font-size:.8rem; line-height:1.25; white-space:nowrap; }
+        footer .legal{ font-size:.68rem; line-height:1.25; white-space:nowrap; }
+      }
+      /* Horizontal angosto: sin la etiqueta del contador y con la
+         leyenda más compacta, para que nada se encime. */
+      @media (orientation:landscape) and (max-height:520px) and (max-width:760px){
+        .counter-label{ display:none; }
+        .legend{ font-size:.6rem; gap:4px 8px; }
+        .legend .swatch{ width:10px; height:10px; }
+      }
+
+      @media (prefers-reduced-motion: reduce){
+        *{ transition:none !important; }
+      }
+    </style>
+  <link rel="manifest" href="manifest.webmanifest"><meta name="theme-color" content="#1B3A4B"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="default"><meta name="apple-mobile-web-app-title" content="Círculo Agentes"><link rel="apple-touch-icon" href="../apple-touch-icon.png"><link rel="icon" type="image/png" sizes="192x192" href="../icon-192.png"></head>
+  <body>
+    <div class="wrap">
+      <header class="hero">
+        <div class="hero-row">
+          <h1>Círculo de la <span class="goldword">Vida</span></h1>
+          <button class="theme-toggle" id="themeToggle" type="button" aria-label="Cambiar entre modo claro y modo oscuro">
+            <svg class="icon-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
+            <svg class="icon-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg>
+            <span id="themeToggleText">Oscuro</span>
+          </button>
+        </div>
+        <p class="subtitle">El ejercicio en vivo con el cliente, paso a paso: el círculo se va sombreando con sus propias edades hasta llegar a la cifra que necesita para su retiro.</p>
+        <p class="byline">Herramienta creada por <strong>Abisai Juárez</strong> · Agente GNP — Proasegura</p>
+      </header>
+
+      <section class="counter-bar" aria-label="Progreso del ejercicio">
+        <div class="counter-left">
+          <span class="counter-num"><span id="counterNow">1</span> / 7</span>
+          <span class="counter-label">Paso del ejercicio</span>
+        </div>
+        <div class="brand-mark" id="brandMark">
+          <img class="logo-light" src="data:image/png;base64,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" width="859" height="727" alt="Logo de Abisai Juárez" />
+          <img class="logo-dark" src="data:image/png;base64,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" width="859" height="727" alt="Logo de Abisai Juárez" />
+        </div>
+        <div class="progress" id="progress" aria-label="Vista general de los 7 pasos"></div>
+      </section>
+
+      <main class="layout">
+        <!-- ===== Donut ===== -->
+        <div class="col-left">
+          <section class="card card-donut" aria-label="Círculo de la vida">
+            <div class="circle-wrap">
+              <svg id="circleSvg" viewBox="-120 -120 640 640" role="img" aria-label="Anillo dividido en cuatro etapas proporcionales: 0 a 20, 20 a 40, 40 a 65 y 65 a 85 años">
+                <defs>
+                  <pattern id="hatchPattern" width="7" height="7" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
+                    <rect width="7" height="7" class="hatch-bgrect"></rect>
+                    <line x1="0" y1="0" x2="0" y2="7" class="hatch-line"></line>
+                  </pattern>
+                </defs>
+                <g id="layerFills"></g>
+                <g id="layerArc"></g>
+                <g id="layerMarkers"></g>
+                <g id="layerLabels"></g>
+                <g id="layerCenter"></g>
+              </svg>
+            </div>
+            <div class="legend" aria-label="Leyenda del círculo">
+              <span class="item"><span class="swatch swatch-hatch"></span>Tiempo que ya pasó</span>
+              <span class="item"><span class="swatch swatch-prep"></span>Tiempo para prepararse</span>
+            </div>
+          </section>
+        </div>
+
+        <!-- ===== Pasos ===== -->
+        <div class="col-right">
+          <section class="card step-panel" aria-label="Pasos del ejercicio">
+            <!-- Contenido del paso: es lo único que se desplaza -->
+            <div class="step-scroll" id="stepScroll">
+            <span class="pill" id="stepPill">Paso 1</span>
+            <h3 id="stepTitle"></h3>
+            <p class="explain" id="stepExplain"></p>
+            <div class="say"><span class="say-label">Explícale al cliente</span><p id="stepSay"></p></div>
+
+            <div class="field" id="fieldStart" hidden>
+              <label for="inputStart">Edad inicio a trabajar:</label>
+              <input id="inputStart" type="number" inputmode="numeric" min="1" max="84" placeholder="Ej. 21" autocomplete="off" />
+              <p class="f-hint">Pregúntale directamente y escribe la edad que te diga.</p>
+              <p class="error" id="errorStart">Escribe la edad en que empezó a trabajar (por ejemplo, 21).</p>
+            </div>
+
+            <div class="field" id="fieldCurrent" hidden>
+              <label for="inputCurrent">Edad:</label>
+              <input id="inputCurrent" type="number" inputmode="numeric" min="1" max="64" placeholder="Ej. 34" autocomplete="off" />
+              <p class="f-hint">Es la edad que salió del detector de necesidades.</p>
+              <p class="error" id="errorCurrent">Escribe la edad actual (debe ser menor de 65 y no menor que la edad en que empezó a trabajar).</p>
+            </div>
+
+            <div class="field" id="fieldPension" hidden>
+              <label for="inputPension">Pensión deseada:</label>
+              <input id="inputPension" type="number" inputmode="numeric" min="1" placeholder="Ej. 30,000" autocomplete="off" />
+              <p class="f-hint">Suponiendo que la vida cuesta lo mismo que hoy. Deja que el cliente diga la cifra.</p>
+              <p class="error" id="errorPension">Escribe la pensión mensual deseada (por ejemplo, 30,000).</p>
+            </div>
+
+            <div class="calc" id="calcBox">
+              <h4>Cálculos</h4>
+              <ul class="calc-list" id="calcList"></ul>
+              <div class="closing" id="closingBox">
+                <p class="q">¿Actualmente puedes ahorrar mes a mes la siguiente cantidad?</p>
+                <p class="amount" id="closingAmount">—</p>
+                <p class="pause-note">Haz una pausa después de decir la cifra. El círculo no vende el producto: vende el problema.</p>
+                <div class="closing-rule"></div>
+              </div>
+            </div>
+
+            <!-- ===== Reglas de técnica (al final del contenido desplazable) ===== -->
+            <section class="rules" aria-label="Reglas de técnica para el agente">
+              <h2>Tres reglas de técnica</h2>
+              <p class="sub">Tenlas presentes durante todo el ejercicio, sobre todo en el paso 7.</p>
+              <div class="rules-grid">
+                <div class="rule">
+                  <span class="num">1</span>
+                  <h3>Pregunta la cifra, no la digas</h3>
+                  <p>La pensión mensual deseada tiene que salir del cliente, no de ti. Si tú la propones, el número no le pertenece y el ejercicio pierde fuerza.</p>
+            </div>
+            <div class="rule">
+              <span class="num">2</span>
+              <h3>Pausa en la cifra grande</h3>
+              <p>Al mostrar el dinero total y el ahorro mensual, haz una pausa en silencio. Deja que el cliente mire, piense y reaccione antes de seguir hablando.</p>
+            </div>
+            <div class="rule">
+              <span class="num">3</span>
+              <h3>El círculo vende el problema, no el producto</h3>
+              <p>Este ejercicio sirve para que el cliente vea su realidad y su tiempo. Todavía no presentes planes ni cotizaciones: primero el problema, con claridad.</p>
+            </div>
+          </div>
+        </section>
+            </div>
+
+            <!-- Botones siempre visibles, fijos al pie del panel -->
+            <div class="step-actions">
+              <div class="calc-controls" id="calcControls" style="display:none">
+                <button class="btn btn-primary" id="btnCalcNext" type="button">Siguiente cálculo</button>
+                <div class="calc-nav-row" id="calcNavRow">
+                  <button class="btn btn-ghost" id="btnCalcPrev" type="button" disabled>Cálculo anterior</button>
+                </div>
+                <button class="btn btn-ghost" id="btnCalcReset" type="button">Empezar los cálculos de nuevo</button>
+              </div>
+              <nav class="step-nav" id="stepNav" aria-label="Navegación de pasos">
+                <button class="btn btn-primary" id="btnNext" type="button">Siguiente paso →</button>
+                <button class="btn btn-ghost" id="btnPrev" type="button">← Anterior</button>
+              </nav>
+              <button class="btn-restart" id="btnRestart" type="button">↺ Empezar de nuevo (borra datos y sombreado)</button>
+              <p class="privacy-note">Lo que escribas aquí no se guarda ni se envía a ningún lado.</p>
+            </div>
+          </section>
+        </div>
+      </main>
+    </div>
+
+    <footer>
+      <p class="motto">Vamos de la mano contigo</p>
+      <p class="legal">© 2026 Abisai Juárez · Autor de esta herramienta · Agente GNP — Proasegura</p>
+    </footer>
+
+    <script>
+      (function(){
+        "use strict";
+
+        /* ---------- Tema claro / oscuro ---------- */
+        var rootEl = document.documentElement;
+        function effectiveTheme(){
+          var t = rootEl.getAttribute("data-theme");
+          if (t) return t;
+          return window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
+        }
+        function syncThemeToggle(){
+          document.getElementById("themeToggleText").textContent = effectiveTheme() === "dark" ? "Claro" : "Oscuro";
+        }
+        /* Sin persistencia: si el sistema prefiere oscuro y aún no hay
+           elección en memoria, se arranca en oscuro. El único bloque
+           oscuro del CSS es [data-theme="dark"]. */
+        if (!rootEl.getAttribute("data-theme") && window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches){
+          rootEl.setAttribute("data-theme", "dark");
+        }
+        document.getElementById("themeToggle").addEventListener("click", function(){
+          rootEl.setAttribute("data-theme", effectiveTheme() === "dark" ? "light" : "dark");
+          syncThemeToggle();
+        });
+        syncThemeToggle();
+
+        /* ---------- Constantes del círculo ---------- */
+        var TOTAL_YEARS = 85, RETIRE_AGE = 65, RETIRE_YEARS = 20;
+        var CX = 200, CY = 200, R_OUT = 218, R_IN = 133, R_MID = 175.5, R_MARK = 248;
+
+        var STAGES = [
+          { n:1, from:0,  to:20, range:"0–20",  desc:"Sin ingresos" },
+          { n:2, from:20, to:40, range:"20–40", desc:"Trabajando" },
+          { n:3, from:40, to:65, range:"40–65", desc:"Trabajando" },
+          { n:4, from:65, to:85, range:"65–85", desc:"Retiro" }
+        ];
+
+        var STEPS = [
+          {
+            title:"El círculo limpio",
+            explain:"Presenta el círculo sin sombrear nada: es la vida completa del cliente, de los 0 a los 85 años, en cuatro etapas proporcionales a lo que dura cada una. Todavía no hables de dinero ni de productos.",
+            say:"“Quiero mostrarle su vida completa en un solo dibujo. Cada tramo es proporcional a los años que dura: así se ve una vida de 85 años.”"
+          },
+          {
+            title:"La primera etapa no genera ingresos",
+            explain:"Sombrea la etapa 1 (0–20 años). En esos años el cliente no generó ingresos: dependió de alguien más para vivir, estudiar y prepararse. Es el primer tramo de tiempo que ya pasó y no se recupera.",
+            say:"“En esta primera etapa usted no generaba ingresos. Alguien más lo mantuvo mientras crecía y se preparaba, ¿cierto?”"
+          },
+          {
+            title:"La última etapa tampoco genera ingresos",
+            explain:"Sombrea también la etapa 4 (65–85 años). Al final de la vida vuelve a haber 20 años sin ingresos: el retiro. La pregunta que queda en el aire es de dónde saldrá el dinero para vivirlos.",
+            say:"“Y al final pasa lo mismo: de los 65 a los 85 años ya no se trabaja. Son 20 años que también hay que vivir… y cuestan dinero.”"
+          },
+          {
+            title:"La edad en que empezó a trabajar",
+            explain:"Pregunta la edad en que empezó a trabajar, márcala con la línea dorada y sombrea lo ya vivido hasta ahí. Si empezó después de los 20, esos años también pasaron sin ingresos propios: el tiempo ya empezó a correr.",
+            say:"“¿A qué edad empezó usted a trabajar y a generar sus propios ingresos?”"
+          },
+          {
+            title:"La edad actual",
+            explain:"Marca la edad actual del cliente —la que salió del detector de necesidades— y sombrea todo lo ya vivido. Ese tiempo ya no regresa: lo que importa es el espacio que queda por delante.",
+            say:"“Hoy usted tiene esta edad. Todo lo que ya sombreé… ya pasó. Ya no se puede ahorrar en el pasado.”"
+          },
+          {
+            title:"El tiempo que queda para prepararse",
+            explain:"El tramo sólido es todo el tiempo que le queda para prepararse: de su edad actual a los 65. Deja que el cliente lo mire en silencio: suele ser menos tiempo del que imaginaba.",
+            say:"“Este tramo es todo el tiempo que le queda para prepararse. Ni un año más: a los 65 empieza la etapa sin ingresos.”"
+          },
+          {
+            title:"La pensión deseada y las cuentas",
+            explain:"Pregunta cuánto le gustaría recibir al mes en su retiro, suponiendo que la vida cuesta lo mismo que hoy. Que la cifra la diga el cliente. Después revela los cálculos uno por uno y haz una pausa al llegar a la cifra grande.",
+            say:"“Si la vida costara lo mismo que hoy, ¿cuánto le gustaría recibir al mes cuando se retire?”"
+          }
+        ];
+
+        var state = { step:1, maxReached:1, startAge:null, currentAge:null, pension:null, calcRevealed:0 };
+
+        var $ = function(id){ return document.getElementById(id); };
+        var svgNS = "http://www.w3.org/2000/svg";
+        function el(tag, attrs){
+          var node = document.createElementNS(svgNS, tag);
+          for (var k in attrs) node.setAttribute(k, attrs[k]);
+          return node;
+        }
+        function angleFor(age){ return -90 + (age / TOTAL_YEARS) * 360; }
+        function polar(r, angleDeg){
+          var rad = angleDeg * Math.PI / 180;
+          return { x: CX + r * Math.cos(rad), y: CY + r * Math.sin(rad) };
+        }
+        function ringPath(fromAge, toAge){
+          if (toAge <= fromAge) return "";
+          var large = ((toAge - fromAge) / TOTAL_YEARS) * 360 > 180 ? 1 : 0;
+          var o1 = polar(R_OUT, angleFor(fromAge)), o2 = polar(R_OUT, angleFor(toAge));
+          var i2 = polar(R_IN, angleFor(toAge)), i1 = polar(R_IN, angleFor(fromAge));
+          return "M " + o1.x.toFixed(2) + " " + o1.y.toFixed(2) +
+                 " A " + R_OUT + " " + R_OUT + " 0 " + large + " 1 " + o2.x.toFixed(2) + " " + o2.y.toFixed(2) +
+                 " L " + i2.x.toFixed(2) + " " + i2.y.toFixed(2) +
+                 " A " + R_IN + " " + R_IN + " 0 " + large + " 0 " + i1.x.toFixed(2) + " " + i1.y.toFixed(2) + " Z";
+        }
+        var numFmt = new Intl.NumberFormat("es-MX", { maximumFractionDigits:0 });
+        function fmt(v){ return numFmt.format(v); }
+        function money(v){ return "$" + fmt(Math.round(v)); }
+
+        /* ----- Construcción del SVG por capas ----- */
+        var layerFills = $("layerFills"), layerArc = $("layerArc"),
+            layerMarkers = $("layerMarkers"), layerLabels = $("layerLabels"),
+            layerCenter = $("layerCenter");
+
+        /* Capa 1: rellenos base + patrón rayado */
+        STAGES.forEach(function(s){
+          layerFills.appendChild(el("path", { d: ringPath(s.from, s.to), "class":"wedge-base" }));
+        });
+        function hatchPath(){
+          var p = el("path", { "class":"hatch-path" });
+          layerFills.appendChild(p);
+          return p;
+        }
+        var hatchS1 = hatchPath(); hatchS1.setAttribute("d", ringPath(0, 20));
+        var hatchS4 = hatchPath(); hatchS4.setAttribute("d", ringPath(65, 85));
+        var hatchToStart = hatchPath();
+        var hatchElapsed = hatchPath();
+
+        /* Líneas divisorias entre etapas (sobre los rellenos, bajo las etiquetas) */
+        [0, 20, 40, 65].forEach(function(age){
+          var p1 = polar(R_IN, angleFor(age)), p2 = polar(R_OUT, angleFor(age));
+          layerFills.appendChild(el("line", {
+            x1:p1.x.toFixed(2), y1:p1.y.toFixed(2), x2:p2.x.toFixed(2), y2:p2.y.toFixed(2),
+            "class":"divider-line"
+          }));
+        });
+
+        /* Capa 2: arco de tiempo para prepararse */
+        var prepArc = el("path", { "class":"prep-arc" });
+        layerArc.appendChild(prepArc);
+
+        /* Capa 3: marcadores de edad */
+        function makeMarker(kind){
+          var g = el("g", {});
+          var line = el("line", { "class":"marker-line marker-line-" + kind });
+          var dot = el("circle", { r:5.5, "class":"marker-dot marker-dot-" + kind });
+          var label = el("text", { "class":"marker-label marker-label-" + kind });
+          g.appendChild(line); g.appendChild(dot); g.appendChild(label);
+          layerMarkers.appendChild(g);
+          return { g:g, line:line, dot:dot, label:label };
+        }
+        function placeMarker(m, age, text){
+          var a = angleFor(age);
+          /* La línea cruza todo el anillo: del borde interior al exterior,
+             pintada sobre los rellenos y bajo las etiquetas de etapa. */
+          var p1 = polar(R_IN - 4, a), p2 = polar(R_OUT + 8, a);
+          m.line.setAttribute("x1", p1.x); m.line.setAttribute("y1", p1.y);
+          m.line.setAttribute("x2", p2.x); m.line.setAttribute("y2", p2.y);
+          var pd = polar(R_OUT, a);
+          m.dot.setAttribute("cx", pd.x); m.dot.setAttribute("cy", pd.y);
+
+          /* El rótulo exterior ("Empezó · N" / "Hoy · N") queda SIEMPRE
+             completo y fuera del anillo: cerca de los lados se ancla desde
+             el borde (start/end) y crece hacia afuera; arriba y abajo va
+             centrado sobre su radio. Después se empuja hacia afuera si su
+             caja quedara a menos de 10 unidades del borde del anillo y se
+             contiene dentro del viewBox (-120..520) con margen, para que
+             nunca se monte sobre el anillo ni se corte en la tarjeta. */
+          m.label.textContent = text;
+          var width = 0;
+          try { width = m.label.getComputedTextLength(); } catch (err) { width = 0; }
+          if (!width) width = text.length * 8;
+          var cosA = Math.cos(a * Math.PI / 180);
+          var anchor = "middle", pl;
+          if (cosA > 0.45){ anchor = "start"; pl = polar(R_OUT + 14, a); }
+          else if (cosA < -0.45){ anchor = "end"; pl = polar(R_OUT + 14, a); }
+          else pl = polar(R_MARK, a);
+          m.label.style.textAnchor = anchor;
+          var lx = pl.x, ly = pl.y + 5;
+          function labelBox(){
+            var l = anchor === "start" ? lx : anchor === "end" ? lx - width : lx - width / 2;
+            return { l:l, r:l + width, t:ly - 11, b:ly + 4 };
+          }
+          for (var it = 0; it < 6; it++){
+            var box = labelBox();
+            var qx = Math.max(box.l, Math.min(box.r, CX));
+            var qy = Math.max(box.t, Math.min(box.b, CY));
+            var dx = qx - CX, dy = qy - CY;
+            var dist = Math.sqrt(dx * dx + dy * dy);
+            if (dist >= R_OUT + 10) break;
+            var bx = (box.l + box.r) / 2 - CX, by = (box.t + box.b) / 2 - CY;
+            var bl = Math.sqrt(bx * bx + by * by) || 1;
+            var push = R_OUT + 10 - dist + 0.5;
+            lx += bx / bl * push; ly += by / bl * push;
+          }
+          var box2 = labelBox();
+          if (box2.l < -110) lx += -110 - box2.l;
+          if (box2.r > 510) lx -= box2.r - 510;
+          if (box2.t < -102) ly += -102 - box2.t;
+          if (box2.b > 506) ly -= box2.b - 506;
+          m.label.setAttribute("x", lx); m.label.setAttribute("y", ly);
+        }
+        var markerStart = makeMarker("start"), markerCurrent = makeMarker("current");
+
+        /* Capa 4: etiquetas (siempre encima) */
+        var stageLabels = {};
+        STAGES.forEach(function(s){
+          var midAge = (s.from + s.to) / 2;
+          var pos = polar(R_MID, angleFor(midAge));
+          var g = el("g", { "class":"stage-label", transform:"translate(" + pos.x.toFixed(1) + " " + pos.y.toFixed(1) + ")" });
+          var t1 = el("text", { y:-3, "class":"st-range" }); t1.textContent = s.range;
+          var t2 = el("text", { y:16, "class":"st-desc" }); t2.textContent = s.desc;
+          g.appendChild(t1); g.appendChild(t2);
+          layerLabels.appendChild(g);
+          stageLabels[s.n] = g;
+        });
+        var prepLabel = el("g", { "class":"prep-label" });
+        var plYears = el("text", { y:-3, "class":"pl-years" });
+        var plDesc = el("text", { y:16, "class":"pl-desc" }); plDesc.textContent = "para prepararse";
+        prepLabel.appendChild(plYears); prepLabel.appendChild(plDesc);
+        layerLabels.appendChild(prepLabel);
+
+        /* Centro hueco: mensaje del paso en 3 líneas */
+        var cLine1 = el("text", { x:CX, y:CY - 24, "class":"center-line1" });
+        var cLine2 = el("text", { x:CX, y:CY + 16, "class":"center-line2" });
+        var cLine3 = el("text", { x:CX, y:CY + 42, "class":"center-line3" });
+        layerCenter.appendChild(cLine1); layerCenter.appendChild(cLine2); layerCenter.appendChild(cLine3);
+
+        /* ----- Progreso (vista general de los 7 pasos) ----- */
+        var progress = $("progress"), dots = [];
+        for (var i = 1; i <= 7; i++){
+          (function(n){
+            var b = document.createElement("button");
+            b.type = "button"; b.className = "dot"; b.textContent = n;
+            b.setAttribute("aria-label", "Ir al paso " + n);
+            b.addEventListener("click", function(){ if (n <= state.maxReached) goTo(n); });
+            progress.appendChild(b); dots.push(b);
+            if (n < 7){ var bar = document.createElement("span"); bar.className = "bar"; progress.appendChild(bar); }
+          })(i);
+        }
+
+        /* ----- Logo en la franja del contador -----
+           El logo vive siempre en el centro de la franja, entre el
+           contador y los puntos, también en el teléfono vertical:
+           la misma disposición que en la versión de clientes
+           (contador con su etiqueta a la izquierda, logo en el
+           centro exacto y los siete puntos agrupados a la derecha),
+           resuelta solo con CSS. Al cambiar de tamaño o al girar el
+           teléfono se redibuja el donut, porque las etiquetas del
+           círculo tienen otro tamaño en el teléfono. */
+        var mobileMq = window.matchMedia ? window.matchMedia("(max-width: 700px) and (orientation: portrait)") : null;
+        if (mobileMq){
+          var onBreakpointChange = function(){ render(); };
+          if (mobileMq.addEventListener) mobileMq.addEventListener("change", onBreakpointChange);
+          else if (mobileMq.addListener) mobileMq.addListener(onBreakpointChange);
+        }
+
+        /* ----- Lectura y validación de campos ----- */
+        function readInputs(){
+          var s = parseInt($("inputStart").value, 10);
+          var c = parseInt($("inputCurrent").value, 10);
+          var p = parseFloat($("inputPension").value);
+          state.startAge = isNaN(s) ? null : s;
+          state.currentAge = isNaN(c) ? null : c;
+          state.pension = isNaN(p) ? null : p;
+        }
+        function validStart(){ return state.startAge !== null && state.startAge >= 1 && state.startAge <= 84; }
+        function validCurrent(){
+          return state.currentAge !== null && state.currentAge >= 1 && state.currentAge < RETIRE_AGE &&
+                 (state.startAge === null || state.currentAge >= state.startAge);
+        }
+        function validPension(){ return state.pension !== null && state.pension > 0; }
+
+        /* Cálculos exactos, truncados (nunca redondeados) */
+        function calcNums(){
+          if (!validCurrent() || !validPension()) return null;
+          var yearsSave = RETIRE_AGE - state.currentAge;
+          var perYear = state.pension * 12;
+          var total = perYear * RETIRE_YEARS;
+          var annual = Math.floor(total / yearsSave);
+          var monthly = Math.floor(annual / 12);
+          return { yearsSave:yearsSave, perYear:perYear, total:total, annual:annual, monthly:monthly };
+        }
+        function calcLines(){
+          var r = calcNums();
+          if (!r) return null;
+          return [
+            r.yearsSave + " años para prepararse para el retiro",
+            RETIRE_YEARS + " años en la etapa de retiro",
+            fmt(state.pension) + " × 12 = " + fmt(r.perYear) + "/año",
+            fmt(r.perYear) + " × 20 = " + fmt(r.total) + "/total en etapa de retiro",
+            fmt(r.total) + " / " + r.yearsSave + " = " + fmt(r.annual) + "/ahorro anual",
+            fmt(r.annual) + " / 12 = " + fmt(r.monthly) + "/ahorro mensual"
+          ];
+        }
+
+        /* Lista de cálculos: empieza vacía; cada fila aparece al revelarse */
+        var calcList = $("calcList");
+
+        function centerContent(){
+          var st = state.step;
+          if (st === 1) return ["EL CÍRCULO", "0–85", "La vida completa, en cuatro etapas"];
+          if (st >= 6 && validCurrent()){
+            var r = calcNums();
+            if (st === 7 && r && state.calcRevealed >= 6){
+              return ["AHORRO MENSUAL", money(r.monthly), "Durante " + r.yearsSave + " años, hasta los 65"];
+            }
+            var ys = RETIRE_AGE - state.currentAge;
+            return ["LE QUEDAN", ys + " años", "De los " + state.currentAge + " a los 65 para prepararse"];
+          }
+          return ["EL CÍRCULO", "0–85", "Lo sombreado ya pasó: no se recupera"];
+        }
+
+        /* ----- Render ----- */
+        function render(){
+          readInputs();
+          var st = state.step;
+
+          /* Rayado: tiempo que ya pasó. El estado del donut se calcula
+             SIEMPRE desde el paso actual, sin importar cómo se llegó a él
+             ("Siguiente", "Anterior" o los puntos de progreso), para que
+             cada paso muestre exactamente el mismo sombreado en la ida y
+             en la vuelta:
+               paso 2+: etapa 0–20 · paso 3+: etapa 65–85
+               paso 5+: de los 20 a la edad de inicio (en el paso 4
+                        escribir la edad solo marca la línea dorada)
+               paso 6+: de la edad de inicio a la edad actual (en el
+                        paso 5 escribir la edad solo marca la línea)
+             El rayado de los 20 a la edad de inicio nunca parte de los 0:
+             la etapa 0–20 ya tiene su propio rayado. */
+          hatchS1.style.opacity = st >= 2 ? "1" : "0";
+          hatchS4.style.opacity = st >= 3 ? "1" : "0";
+          if (st >= 5 && validStart() && state.startAge > 20){
+            hatchToStart.setAttribute("d", ringPath(20, state.startAge));
+            hatchToStart.style.opacity = "1";
+          } else hatchToStart.style.opacity = "0";
+          if (st >= 6 && validStart() && validCurrent() && state.currentAge > state.startAge){
+            hatchElapsed.setAttribute("d", ringPath(state.startAge, state.currentAge));
+            hatchElapsed.style.opacity = "1";
+          } else hatchElapsed.style.opacity = "0";
+
+          /* Arco sólido: tiempo para prepararse */
+          var prepShown = st >= 6 && validCurrent();
+          if (prepShown){
+            prepArc.setAttribute("d", ringPath(state.currentAge, RETIRE_AGE));
+            prepArc.style.opacity = "1";
+          } else prepArc.style.opacity = "0";
+
+          /* Etiqueta sobre el arco (se oculta si el arco es muy corto) */
+          var yearsSave = validCurrent() ? RETIRE_AGE - state.currentAge : 0;
+          if (prepShown && yearsSave >= 10){
+            var midPos = polar(R_MID, angleFor((state.currentAge + RETIRE_AGE) / 2));
+            prepLabel.setAttribute("transform", "translate(" + midPos.x.toFixed(1) + " " + midPos.y.toFixed(1) + ")");
+            plYears.textContent = yearsSave + " años";
+            prepLabel.style.display = "";
+          } else prepLabel.style.display = "none";
+
+          /* Las etiquetas de etapa bajo el arco se retiran para no encimarse */
+          STAGES.forEach(function(s){
+            var midAge = (s.from + s.to) / 2;
+            var under = prepShown && midAge >= state.currentAge && midAge <= RETIRE_AGE;
+            stageLabels[s.n].classList.toggle("prep-hidden", under);
+          });
+
+          /* Marcadores de edad (bajo las etiquetas) */
+          if (st >= 4 && validStart()){
+            placeMarker(markerStart, state.startAge, "Empezó · " + state.startAge);
+            markerStart.g.style.display = "";
+          } else markerStart.g.style.display = "none";
+          if (st >= 5 && validCurrent()){
+            placeMarker(markerCurrent, state.currentAge, "Hoy · " + state.currentAge);
+            markerCurrent.g.style.display = "";
+          } else markerCurrent.g.style.display = "none";
+
+          /* Centro hueco */
+          var cc = centerContent();
+          cLine1.textContent = cc[0]; cLine2.textContent = cc[1]; cLine3.textContent = cc[2];
+
+          /* Contador y panel */
+          $("counterNow").textContent = st;
+          $("stepPill").textContent = "Paso " + st;
+          $("stepTitle").textContent = STEPS[st - 1].title;
+          $("stepExplain").textContent = STEPS[st - 1].explain;
+          $("stepSay").textContent = STEPS[st - 1].say;
+          $("fieldStart").hidden = st !== 4;
+          $("fieldCurrent").hidden = st !== 5;
+          $("fieldPension").hidden = st !== 7;
+
+          dots.forEach(function(d, idx){
+            d.classList.toggle("current", idx + 1 === st);
+            d.classList.toggle("done", idx + 1 !== st && idx + 1 <= state.maxReached);
+          });
+          $("btnPrev").disabled = st === 1;
+          $("btnNext").style.display = st === 7 ? "none" : "";
+          /* En los pasos 1 a 6 «Anterior» va debajo de «Siguiente», a todo
+             el ancho. En el paso 7 el mismo botón baja a la fila paralela
+             bajo «Siguiente cálculo», a la izquierda de «Cálculo anterior»,
+             cada uno con la mitad del ancho. */
+          var prevBtn = $("btnPrev");
+          var prevHome = st === 7 ? $("calcNavRow") : $("stepNav");
+          if (prevBtn.parentNode !== prevHome){
+            if (st === 7) prevHome.insertBefore(prevBtn, $("btnCalcPrev"));
+            else prevHome.appendChild(prevBtn);
+          }
+          $("stepNav").style.display = st === 7 ? "none" : "";
+          $("btnCalcPrev").disabled = state.calcRevealed === 0;
+
+          /* Cálculos del paso 7: la lista vive en el contenido
+             desplazable y sus botones en la franja fija del panel. */
+          var lines = calcLines();
+          $("calcBox").classList.toggle("show", st === 7);
+          $("calcControls").style.display = st === 7 ? "" : "none";
+          calcList.innerHTML = "";
+          if (lines){
+            for (var ci = 0; ci < state.calcRevealed && ci < lines.length; ci++){
+              var li = document.createElement("li");
+              li.className = "calc-row" + (ci === lines.length - 1 ? " is-total" : "");
+              var span = document.createElement("span");
+              span.className = "revealed"; span.textContent = lines[ci];
+              li.appendChild(span);
+              calcList.appendChild(li);
+            }
+          }
+          var allRevealed = !!lines && state.calcRevealed >= 6;
+          $("btnCalcNext").disabled = allRevealed;
+          $("btnCalcNext").textContent = state.calcRevealed === 0 ? "Empezar los cálculos" : "Siguiente cálculo";
+          $("closingBox").classList.toggle("show", st === 7 && allRevealed);
+          if (lines) $("closingAmount").textContent = money(calcNums().monthly);
+        }
+
+        function showError(id, on){ $(id).classList.toggle("show", !!on); }
+        function hideErrors(){
+          showError("errorStart", false); showError("errorCurrent", false);
+          showError("errorPension", false);
+        }
+
+        function animatePanel(){
+          if (window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+          var panel = document.querySelector(".step-panel");
+          if (panel && panel.animate){
+            panel.animate(
+              [{ opacity:.3, transform:"translateY(6px)" }, { opacity:1, transform:"translateY(0)" }],
+              { duration:300, easing:"ease-out" }
+            );
+          }
+        }
+
+        /* ----- Desplazamiento interno de la sección de pasos -----
+           La ventana no se mueve: solo .step-scroll. Al cambiar de paso
+           se vuelve arriba, salvo al regresar al paso 7 con cálculos ya
+           revelados, donde se muestra el último cálculo (o la tarjeta
+           final) tal como quedó. Al revelar un cálculo, la sección se
+           desplaza para que el cálculo nuevo quede a la vista, porque
+           los botones ya están fijos y no hace falta bajar por ellos. */
+        var stepScroll = $("stepScroll");
+        function reducedMotion(){
+          return !!(window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches);
+        }
+        function scrollStepTop(){
+          stepScroll.scrollTo({ top:0, behavior:"auto" });
+        }
+        function revealCalcEnd(instant){
+          var target = $("closingBox").classList.contains("show")
+            ? $("closingBox") : calcList.lastElementChild;
+          if (!target){
+            var field = $("fieldPension");
+            stepScroll.scrollTo({
+              top: Math.max(0, field.offsetTop - 14),
+              behavior: instant || reducedMotion() ? "auto" : "smooth"
+            });
+            return;
+          }
+          /* Si el último cálculo ya cabe desde arriba, se muestra el
+             paso completo desde su título. Si la tarjeta final es más
+             alta que el área visible (móvil), se encuadra desde arriba
+             para que se lean la pregunta y la cifra; el resto se
+             alcanza con el scroll de la sección. En los demás casos se
+             alinea el cálculo nuevo al pie del área visible. */
+          var top;
+          if (target.offsetTop + target.offsetHeight + 14 <= stepScroll.clientHeight) top = 0;
+          else if (target.offsetHeight > stepScroll.clientHeight - 20) top = target.offsetTop - 10;
+          else top = target.offsetTop + target.offsetHeight - stepScroll.clientHeight + 14;
+          stepScroll.scrollTo({
+            top: Math.max(0, top),
+            behavior: instant || reducedMotion() ? "auto" : "smooth"
+          });
+        }
+
+        function goTo(n){
+          /* Toda la navegación pasa por aquí ("Anterior", "Siguiente" y
+             los puntos de progreso) y el donut se recalcula desde el paso
+             destino en render(), así que retroceder deshace exactamente
+             el sombreado, el arco y las líneas del paso que se deja, y
+             saltar con los puntos llega con el estado que toca a ese paso.
+             Solo "Empezar de nuevo" borra todo desde cualquier paso. */
+          readInputs();
+          var errorId = null, focusId = null;
+          /* Saltar hacia adelante con los puntos no puede brincarse una
+             edad que quedó vacía o inválida al retroceder y cambiarla:
+             se aterriza en el paso de esa edad, con su aviso. */
+          if (n > state.step){
+            if (n >= 5 && !validStart()){ n = 4; errorId = "errorStart"; focusId = "inputStart"; }
+            else if (n >= 6 && !validCurrent()){ n = 5; errorId = "errorCurrent"; focusId = "inputCurrent"; }
+          }
+          /* Salir del paso 7 con «Anterior» o con los puntos de progreso
+             NO borra los cálculos: al volver al 7 se conservan tal como
+             estaban, incluida la tarjeta final y el «AHORRO MENSUAL» del
+             centro si ya estaban los seis revelados. Para borrar el
+             avance está «Empezar los cálculos de nuevo», y «Empezar de
+             nuevo» reinicia todo el ejercicio. */
+          state.step = n;
+          if (n > state.maxReached) state.maxReached = n;
+          hideErrors();
+          render();
+          if (n === 7 && state.calcRevealed > 0) revealCalcEnd(true);
+          else scrollStepTop();
+          if (errorId){ showError(errorId, true); $(focusId).focus(); }
+          animatePanel();
+        }
+
+        $("btnNext").addEventListener("click", function(){
+          readInputs();
+          if (state.step === 4 && !validStart()){ showError("errorStart", true); $("inputStart").focus(); return; }
+          if (state.step === 5 && !validCurrent()){ showError("errorCurrent", true); $("inputCurrent").focus(); return; }
+          /* Al avanzar desde los pasos 4 y 5, render() aplica el rayado
+             del tramo ya vivido porque depende del paso destino;
+             escribir la edad solo había marcado la línea. */
+          if (state.step < 7) goTo(state.step + 1);
+        });
+        $("btnPrev").addEventListener("click", function(){ if (state.step > 1) goTo(state.step - 1); });
+
+        $("btnCalcNext").addEventListener("click", function(){
+          readInputs();
+          if (!validPension()){ showError("errorPension", true); $("inputPension").focus(); return; }
+          if (!validCurrent()){ goTo(5); showError("errorCurrent", true); $("inputCurrent").focus(); return; }
+          hideErrors();
+          if (state.calcRevealed < 6) state.calcRevealed++;
+          render();
+          revealCalcEnd(false);
+        });
+        /* «Cálculo anterior» oculta el último cálculo revelado, uno por
+           uno. Al retroceder desde los 6, render() también oculta la
+           tarjeta final, el centro del donut vuelve a su mensaje anterior
+           («LE QUEDAN…») y «Siguiente cálculo» se vuelve a habilitar. */
+        $("btnCalcPrev").addEventListener("click", function(){
+          if (state.calcRevealed <= 0) return;
+          state.calcRevealed--;
+          hideErrors();
+          render();
+          revealCalcEnd(false);
+          if (state.calcRevealed === 0) $("btnCalcNext").focus();
+        });
+        /* Este botón sí borra el avance de los cálculos (a diferencia de
+           «Anterior», que los conserva) y regresa la vista a la pensión
+           deseada para revelarlos de nuevo. */
+        $("btnCalcReset").addEventListener("click", function(){
+          state.calcRevealed = 0;
+          hideErrors();
+          render();
+          revealCalcEnd(false);
+        });
+
+        ["inputStart", "inputCurrent", "inputPension"].forEach(function(id){
+          $(id).addEventListener("input", function(){ hideErrors(); render(); });
+          $(id).addEventListener("keydown", function(ev){
+            if (ev.key === "Enter"){
+              ev.preventDefault();
+              if (state.step === 7) $("btnCalcNext").click();
+              else $("btnNext").click();
+            }
+          });
+        });
+
+        $("btnRestart").addEventListener("click", function(){
+          $("inputStart").value = ""; $("inputCurrent").value = ""; $("inputPension").value = "";
+          state = { step:1, maxReached:1, startAge:null, currentAge:null, pension:null, calcRevealed:0 };
+          hideErrors();
+          render();
+          scrollStepTop();
+        });
+
+        render();
+      })();
+    </script>
+  <script>if('serviceWorker' in navigator){window.addEventListener('load',function(){navigator.serviceWorker.register('../sw.js').catch(function(){});});}</script></body>
+</html>
