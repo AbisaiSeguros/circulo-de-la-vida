@@ -1,6 +1,6 @@
 // El Círculo de la Vida — funcionamiento sin conexión.
 // Guarda las páginas en el dispositivo; no se envía ni se guarda ningún dato del ejercicio.
-const CACHE = 'circulo-de-la-vida-v1';
+const CACHE = 'circulo-de-la-vida-v2';
 const ARCHIVOS = [
   './',
   './index.html',

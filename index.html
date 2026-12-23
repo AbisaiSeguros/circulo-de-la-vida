@@ -10,13 +10,24 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@300;400;500;600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet" />
     <script>
-      /* Tema inicial según el sistema, solo en memoria (sin persistencia) */
+      /* Tema inicial: el guardado al cambiar entre la versión de
+         clientes y la de agentes (sessionStorage de la pestaña, para
+         que el cambio se sienta continuo) o, si no hay, el del sistema */
       (function () {
         try {
           var root = document.documentElement;
-          if (!root.getAttribute("data-theme")) {
-            root.setAttribute("data-theme", window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light");
+          var theme = null;
+          try {
+            var raw = window.sessionStorage.getItem("circulo-de-la-vida-estado");
+            if (raw) {
+              var saved = JSON.parse(raw);
+              if (saved && (saved.theme === "dark" || saved.theme === "light")) theme = saved.theme;
+            }
+          } catch (e2) { /* sin estado guardado: se usa el tema del sistema */ }
+          if (!theme) {
+            theme = window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
           }
+          root.setAttribute("data-theme", theme);
         } catch (e) { /* sin tema inicial: queda el claro por defecto */ }
       })();
     </script>
@@ -1207,6 +1218,93 @@
         footer .motto { font-size: 0.84rem; line-height: 1.2; white-space: nowrap; }
         footer .credit { font-size: 0.7rem; line-height: 1.25; white-space: nowrap; }
       }
+      /* ---------- Switch Cliente · Agente ----------
+         Control segmentado discreto en el encabezado, junto al de
+         claro/oscuro y con su mismo estilo de píldora. «Cliente» va
+         activo en esta versión; «Agente» navega a la subruta agentes/
+         conservando el estado del ejercicio. Su alto acompaña al del
+         control de tema en cada tamaño, para no cambiar el alto del
+         encabezado; en pantallas angostas el control de tema queda
+         solo con su icono y el título se compacta un poco, para que
+         el reparto de espacio del encabezado se conserve. */
+      .hero-controls {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        flex: 0 0 auto;
+      }
+      .version-switch {
+        display: inline-flex;
+        align-items: center;
+        gap: 2px;
+        background: var(--surface);
+        border: 1px solid var(--line);
+        border-radius: 999px;
+        padding: 3px;
+      }
+      .version-switch button {
+        border: 0;
+        background: transparent;
+        color: var(--ink-soft);
+        font-family: "Montserrat", sans-serif;
+        font-weight: 600;
+        font-size: 0.82rem;
+        line-height: 1.2;
+        padding: 5px 12px;
+        min-height: 32px;
+        border-radius: 999px;
+        cursor: pointer;
+        transition: background-color 0.2s ease, color 0.2s ease;
+      }
+      .version-switch button:hover { color: var(--ink); }
+      .version-switch button.is-active {
+        background: var(--primary-bg);
+        color: var(--primary-ink);
+        cursor: default;
+      }
+      .version-switch button:focus-visible {
+        outline: 2px solid var(--gold);
+        outline-offset: 1px;
+      }
+      @media (max-width: 720px) {
+        .hero-controls { gap: 6px; }
+        .version-switch { padding: 2px; }
+        .version-switch button { font-size: 0.74rem; padding: 4px 9px; min-height: 26px; }
+      }
+      /* Móvil vertical: el control de tema queda solo con su icono
+         (su etiqueta accesible se conserva) y el título se compacta
+         lo justo para que título, switch y tema quepan en una línea */
+      @media (max-width: 560px) and (orientation: portrait) {
+        .hero-row { gap: 8px; }
+        h1 { font-size: 1.2rem; }
+        .theme-toggle { padding: 5px 8px; }
+        .theme-toggle #themeToggleText { display: none; }
+        .version-switch button { font-size: 0.7rem; padding: 4px 7px; }
+      }
+      @media (max-width: 400px) and (orientation: portrait) {
+        .hero-row { gap: 6px; }
+        .hero-controls { gap: 5px; }
+        h1 { font-size: 1.12rem; }
+        .theme-toggle { padding: 5px 7px; }
+        .version-switch button { font-size: 0.68rem; padding: 4px 6px; }
+      }
+      @media (max-width: 340px) and (orientation: portrait) {
+        .hero-controls { gap: 4px; }
+        h1 { font-size: 1.02rem; }
+        .version-switch button { font-size: 0.64rem; padding: 3px 5px; }
+      }
+      /* Móvil horizontal: los dos controles quedan a la derecha de la
+         autoría, compactos y con el tema solo con su icono, para que
+         el encabezado siga en una línea con el mismo alto */
+      @media (orientation: landscape) and (max-height: 500px) and (max-width: 1100px) {
+        .hero-controls { order: 3; gap: 6px; }
+        h1 { font-size: 1.08rem; }
+        .authorship { font-size: min(0.7rem, 1.45vw); }
+        .version-switch { padding: 2px; }
+        .version-switch button { font-size: 0.7rem; padding: 4px 7px; min-height: 25px; }
+        .theme-toggle { padding: 4px 8px; }
+        .theme-toggle #themeToggleText { display: none; }
+      }
       /* Al imprimir, todo el contenido se despliega sin scroll interno. */
       @media print {
         html, body { height: auto; overflow: visible; }
@@ -1220,11 +1318,17 @@
       <header class="hero">
         <div class="hero-row">
           <h1>Círculo de la <span class="gold">Vida</span></h1>
+          <div class="hero-controls">
+          <div class="version-switch" role="group" aria-label="Cambiar entre la versión de clientes y la de agentes">
+            <button type="button" id="switchCliente" class="is-active" aria-current="true">Cliente</button>
+            <button type="button" id="switchAgente">Agente</button>
+          </div>
           <button class="theme-toggle" id="themeToggle" type="button" aria-label="Cambiar entre modo claro y oscuro">
             <svg class="icon-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></svg>
             <svg class="icon-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2"/><path d="M12 20v2"/><path d="m4.93 4.93 1.41 1.41"/><path d="m17.66 17.66 1.41 1.41"/><path d="M2 12h2"/><path d="M20 12h2"/><path d="m6.34 17.66-1.41 1.41"/><path d="m19.07 4.93-1.41 1.41"/></svg>
             <span id="themeToggleText">Oscuro</span>
           </button>
+          </div>
         </div>
         <div class="hero-sub">
           <p class="lede">Tu vida en cuatro etapas: cuánto tiempo te queda para prepararte y cuánto necesitas para vivir tu retiro.</p>
@@ -1966,6 +2070,9 @@
           renderCalcs();
         });
         btnRestart.addEventListener("click", function () {
+          /* Empezar de nuevo también borra el estado guardado para el
+             cambio de versión, para que no reaparezca al recargar. */
+          clearStoredState();
           state.step = 1;
           state.maxReached = 1;
           state.startAge = null;
@@ -1987,12 +2094,85 @@
           render();
         });
 
+        /* ---------- Switch Cliente · Agente ----------
+           Al pasar a la versión de agentes se guarda el estado del
+           ejercicio en sessionStorage (solo esta pestaña, mismo
+           origen: nada va a localStorage ni a ningún servidor) y al
+           cargar la página, si ese estado existe, se restaura
+           completo —campos, paso, sombreado del donut derivado de ese
+           paso y esas edades, cálculos revelados y tema— para que el
+           cambio de versión se sienta continuo. Sin estado guardado,
+           la página abre como siempre: desde el paso 1 limpio. */
+        var STATE_KEY = "circulo-de-la-vida-estado";
+
+        function clearStoredState() {
+          try { window.sessionStorage.removeItem(STATE_KEY); } catch (e) { /* sin sessionStorage: nada que borrar */ }
+        }
+
+        function saveStateForSwitch() {
+          /* Se leen los campos tal como están, aunque el paso aún no
+             se haya confirmado con «Siguiente». */
+          readAges(true);
+          readPension();
+          try {
+            window.sessionStorage.setItem(STATE_KEY, JSON.stringify({
+              startAge: state.startAge,
+              currentAge: state.currentAge,
+              pension: state.pension,
+              step: state.step,
+              maxReached: state.maxReached,
+              calcRevealed: state.calcRevealed,
+              theme: effectiveTheme()
+            }));
+          } catch (e) { /* sin sessionStorage: se navega sin conservar el estado */ }
+        }
+
+        function restoreStoredState() {
+          var saved = null;
+          try {
+            var raw = window.sessionStorage.getItem(STATE_KEY);
+            if (raw) saved = JSON.parse(raw);
+          } catch (e) { saved = null; }
+          if (!saved || typeof saved !== "object") return;
+          if (saved.theme === "dark" || saved.theme === "light") {
+            root.setAttribute("data-theme", saved.theme);
+            syncThemeToggle();
+          }
+          function num(v) {
+            return (typeof v === "number" && isFinite(v)) ? Math.round(v) : null;
+          }
+          state.startAge = num(saved.startAge);
+          state.currentAge = num(saved.currentAge);
+          state.pension = num(saved.pension);
+          if (state.pension !== null && state.pension < 0) state.pension = null;
+          inputStart.value = state.startAge === null ? "" : String(state.startAge);
+          inputCurrent.value = state.currentAge === null ? "" : String(state.currentAge);
+          inputPension.value = state.pension === null ? "" : fmt(state.pension);
+          var step = num(saved.step);
+          state.step = step === null ? 1 : Math.min(7, Math.max(1, step));
+          var maxReached = num(saved.maxReached);
+          state.maxReached = Math.min(7, Math.max(state.step, maxReached === null ? state.step : maxReached));
+          var calcRevealed = num(saved.calcRevealed);
+          state.calcRevealed = calcRevealed === null ? 0 : Math.min(6, Math.max(0, calcRevealed));
+          syncShadeToStep();
+        }
+
+        /* «Agente» guarda el estado y navega a la subruta relativa
+           agentes/, donde vive la versión de agentes del mismo sitio
+           publicado. «Cliente» ya está activo en esta versión:
+           tocarlo no hace nada. */
+        document.getElementById("switchAgente").addEventListener("click", function () {
+          saveStateForSwitch();
+          window.location.href = "agentes/";
+        });
+
         var resizeTimer = null;
         window.addEventListener("resize", function () {
           clearTimeout(resizeTimer);
           resizeTimer = setTimeout(function () { applyViewBox(); renderDonut(); }, 120);
         });
 
+        restoreStoredState();
         render();
       })();
     </script>

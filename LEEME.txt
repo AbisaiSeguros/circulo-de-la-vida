@@ -5,7 +5,8 @@ Qué es: la herramienta de clientes y la de agentes como sitio web propio,
 sin Muse de por medio. Se abre en cualquier navegador, sin registro ni
 inicio de sesión, no guarda datos y funciona sin conexión una vez abierta.
 En el teléfono se puede agregar a la pantalla de inicio con su icono y se
-abre a pantalla completa, como una app local.
+abre a pantalla completa, como una app local. Trae un switch «Cliente ·
+Agente» en el encabezado para cambiar de versión conservando el ejercicio.
 
 Contenido:
 - index.html ............ versión de clientes (la raíz del sitio)
@@ -14,14 +15,14 @@ Contenido:
 - sw.js ................. funcionamiento sin conexión
 - icon-*.png ............ iconos con el logo A+J sobre azul petróleo
 
-Cómo publicarlo gratis (una sola vez):
-Opción A, Netlify: entra a https://app.netlify.com/drop , crea tu cuenta
-gratuita y arrastra esta carpeta (o el .zip). Te da una dirección tipo
-https://nombre.netlify.app ; clientes queda en la raíz y agentes en
-https://nombre.netlify.app/agentes/
-Opción B, GitHub Pages: crea un repositorio público, sube estos archivos
-y activa Pages en Settings. La dirección queda tipo
-https://tu-usuario.github.io/nombre-del-repo/
+Publicado en GitHub Pages (usuario AbisaiSeguros, repositorio
+circulo-de-la-vida):
+- Clientes: https://abisaiseguros.github.io/circulo-de-la-vida/
+- Agentes:  https://abisaiseguros.github.io/circulo-de-la-vida/agentes/
+- Enlaces cortos: https://is.gd/circulo_de_la_vida y
+  https://is.gd/circulo_de_la_vida_agentes
 
-Para actualizar la herramienta en el futuro: se regenera este paquete con
-la nueva versión y se vuelve a subir; la dirección no cambia.
+Para actualizar: en el repositorio, Add file > Upload files, arrastrar el
+contenido de esta carpeta (incluida la carpeta agentes como carpeta) y
+Commit changes. Los archivos con el mismo nombre se reemplazan y la
+dirección no cambia.
